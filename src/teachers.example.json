@@ -1,0 +1,8 @@
+{
+  "teachers": [
+    {
+      "username": "replace-with-teacher-username",
+      "password_hash": "generate-a-pbkdf2-sha256-hash"
+    }
+  ]
+}

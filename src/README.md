@@ -48,3 +48,34 @@ The application uses a simple data model with meaningful identifiers:
    - Grade level
 
 All data is stored in memory, which means data will be reset when the server restarts.
+
+## Staff login
+
+Only signed-in teachers can register or unregister students. Activity listings and
+participant names remain publicly viewable.
+
+1. Copy `.env.example` to `.env` and set `SESSION_SECRET` to a random value of at
+   least 32 characters. Keep `.env` private and do not commit it.
+2. Copy `src/teachers.example.json` to `src/teachers.json`. The local credentials
+   file is ignored by Git.
+3. Generate a salted password hash without putting the password in shell history:
+
+   ```
+   python -c "from getpass import getpass; from src.auth import hash_password; print(hash_password(getpass('Teacher password: ')))"
+   ```
+
+4. Add one entry per teacher to `src/teachers.json`:
+
+   ```
+   {
+     "teachers": [
+       {
+         "username": "teacher-name",
+         "password_hash": "paste-the-generated-hash-here"
+       }
+     ]
+   }
+   ```
+
+Set `SESSION_COOKIE_SECURE=false` in `.env` only when testing over plain HTTP on
+localhost. Use HTTPS and leave it enabled for shared or deployed environments.

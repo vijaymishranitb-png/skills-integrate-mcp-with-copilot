@@ -5,14 +5,33 @@ A super simple FastAPI application that allows students to view and sign up
 for extracurricular activities at Mergington High School.
 """
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
+from starlette.middleware.sessions import SessionMiddleware
 import os
 from pathlib import Path
 
+from src.auth import (
+    SESSION_COOKIE_SECURE,
+    SESSION_MAX_AGE,
+    SESSION_SECRET,
+    SESSION_SECRET_CONFIGURED,
+    LoginRequest,
+    authenticate_teacher,
+    require_teacher,
+)
+
 app = FastAPI(title="Mergington High School API",
               description="API for viewing and signing up for extracurricular activities")
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SESSION_SECRET,
+    session_cookie="teacher_session",
+    max_age=SESSION_MAX_AGE,
+    same_site="strict",
+    https_only=SESSION_COOKIE_SECURE,
+)
 
 # Mount the static files directory
 current_dir = Path(__file__).parent
@@ -88,8 +107,44 @@ def get_activities():
     return activities
 
 
+@app.get("/auth/me")
+def get_current_teacher(request: Request):
+    if not SESSION_SECRET_CONFIGURED:
+        return {"authenticated": False, "username": None}
+    try:
+        username = require_teacher(request)
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            return {"authenticated": False, "username": None}
+        raise
+    return {"authenticated": True, "username": username}
+
+
+@app.post("/auth/login")
+def login(credentials: LoginRequest, request: Request):
+    if not SESSION_SECRET_CONFIGURED:
+        raise HTTPException(
+            status_code=503,
+            detail="Teacher login is not configured. Set SESSION_SECRET first.",
+        )
+    if not authenticate_teacher(credentials.username, credentials.password):
+        raise HTTPException(status_code=401, detail="Invalid username or password.")
+
+    request.session.clear()
+    request.session["teacher"] = credentials.username
+    return {"authenticated": True, "username": credentials.username}
+
+
+@app.post("/auth/logout")
+def logout(request: Request):
+    request.session.clear()
+    return {"message": "Logged out"}
+
+
 @app.post("/activities/{activity_name}/signup")
-def signup_for_activity(activity_name: str, email: str):
+def signup_for_activity(
+    activity_name: str, email: str, _: str = Depends(require_teacher)
+):
     """Sign up a student for an activity"""
     # Validate activity exists
     if activity_name not in activities:
@@ -111,7 +166,9 @@ def signup_for_activity(activity_name: str, email: str):
 
 
 @app.delete("/activities/{activity_name}/unregister")
-def unregister_from_activity(activity_name: str, email: str):
+def unregister_from_activity(
+    activity_name: str, email: str, _: str = Depends(require_teacher)
+):
     """Unregister a student from an activity"""
     # Validate activity exists
     if activity_name not in activities:

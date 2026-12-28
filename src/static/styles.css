@@ -16,12 +16,56 @@ body {
 }
 
 header {
+  position: relative;
   text-align: center;
   padding: 20px 0;
   margin-bottom: 30px;
   background-color: #1a237e;
   color: white;
   border-radius: 5px;
+}
+
+.user-controls {
+  margin: 14px auto 0;
+  max-width: 420px;
+}
+
+#teacher-status {
+  display: inline-block;
+  margin-right: 10px;
+}
+
+#teacher-status.hidden,
+#login-form.hidden,
+#login-message.hidden {
+  display: none;
+}
+
+#login-form {
+  margin: 15px auto 0;
+  padding: 15px;
+  max-width: 360px;
+  background-color: white;
+  color: #333;
+  text-align: left;
+  border-radius: 5px;
+}
+
+#login-form .form-group {
+  margin-bottom: 10px;
+}
+
+#login-form input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+#login-message {
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 4px;
 }
 
 header h1 {
